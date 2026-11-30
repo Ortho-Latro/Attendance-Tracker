@@ -1,4 +1,4 @@
-import User from "../models/user.js";
+import User from "../models/User.js";
 
 const getEthiopianYearTwoDigits = (date = new Date()) => {
     const gYear = date.getFullYear();
