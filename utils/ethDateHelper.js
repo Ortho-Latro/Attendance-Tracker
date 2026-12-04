@@ -1,12 +1,24 @@
 import User from "../models/User.js";
 
 const getEthiopianYearTwoDigits = (date = new Date()) => {
-    const gYear = date.getFullYear();
-    const gMonth = date.getMonth() + 1; // (Jan = 1, Sep = 9)
-    const gDay = date.getDate();
+    const parts = new Intl.DateTimeFormat(`en-US`, {
+        timeZone: 'Africa/Addis_Ababa',
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric'
+    }).formatToParts(date);
 
-    const isAfterEnkutatash = (gMonth > 9) || (gMonth == 9 && gDay >= 11);
-    const ethYear = isAfterEnkutatash ? gYear - 7: gYear - 8;
+    const values = Object.fromEntries(
+        parts.map(({ type, value }) => [type, Number(value)])
+    );
+
+    const {year: gYear, month: gMonth, day: gDay } = values;
+
+    const isAfterEnkutatash = 
+            (gMonth > 9) || (gMonth === 9 && gDay >= 11);
+
+    const ethYear = isAfterEnkutatash ? gYear - 7 : gYear - 8;
+
     return ethYear.toString().slice(-2);
 };
 

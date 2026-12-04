@@ -1,19 +1,45 @@
+import User from '../models/User.js';
 import Attendance from '../models/attendance.js';
 import Schedule from '../models/Schedule.js';
-import { evaluateAttendanceWindow, timeToMinutes, getCurrentTimeInMinutes } from '../utils/timeHelper.js';
+import { evaluateAttendanceWindow, timeToMinutes, getCurrentTimeInMinutes, getEthiopianDateKey } from '../utils/timeHelper.js';
 
 // CheckIn students
 const checkInStudent = async (req, res) => {
     try {
-        const { className, studentId } = req.body;
-        if (!studentId || !className) {
+        const { studentId } = req.body;
+        if (!studentId ) {
             return res.status(400).json({ 
                 success: false,
-                message:"Please provide both a class name and a student ID."
+                message:"Please provide a student ID."
             });
         }
 
-        const schedule = await Schedule.findOne({ className: className.trim()});
+        const student = await User.findOne({
+            studentId, 
+            role: 'user'
+        });
+
+        if (!student) {
+            return res.status(404).json({
+                success: false,
+                message: "Student not found."
+            });
+        }
+
+        if (!student.className) {
+            return res.status(400).json({
+                success: false,
+                message: "Student has not been assigned to a class."
+            });
+        }
+
+        const className = student.className;
+
+        const schedule = await Schedule.findOne({
+            className, 
+            isActive: true
+        });
+        
         if (!schedule) {
             return res.status(404).json({
                 success: false,
@@ -41,22 +67,22 @@ const checkInStudent = async (req, res) => {
                 success: false,
                 message: "Check-in failed: Class has not started yet."
             });
-        } else if (currentTime >= startMinutes && currentTime <= lateMinutes) {
-            attendanceStatus = "present";
-        } else if (currentTime >= startMinutes && currentTime >= lateMinutes) {
-            attendanceStatus = "late";
-        } else {
+        } else if (currentTime >= endMinutes) {
             return res.status(400).json({
-                success:false,
-                message:"Check-in failed: Attendance winow is closed for today."
+                success: false,
+                message: "Check-in failed: Attendance window is closed for today."
             });
+        } else if (currentTime <= lateMinutes) {
+            attendanceStatus = "present";
+        } else {
+            attendanceStatus = "late";
         }
 
-        const todayDate = new Date().toISOString().split('T')[0];
+        const todayDate = getEthiopianDateKey();
 
         const existingAttendance = await Attendance.findOne({
             studentId,
-            className: className.trim(),
+            className,
             date: todayDate
         });
 
@@ -69,7 +95,7 @@ const checkInStudent = async (req, res) => {
 
         const newAttendance = new Attendance({
             studentId,
-            className: className.trim(),
+            className,
             date: todayDate,
             status: attendanceStatus,
             checkInTime: new Date()

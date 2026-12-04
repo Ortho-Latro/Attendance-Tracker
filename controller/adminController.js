@@ -5,9 +5,9 @@ import bcrypt from 'bcrypt';
 // Add student to system
 const createStudent = async (req, res, next) => {
     try {
-        const { fullName, password } = req.body;
-        if(!fullName || !password) {
-            return res.status(400).json({ messsage: "Please provide Full name and temporary password of the student"});
+        const { fullName, password, className } = req.body;
+        if(!fullName || !password || !className) {
+            return res.status(400).json({ messsage: "Please provide full name, temporary password and class name of the student"});
         }
 
         const studentId = await getStudentId();
@@ -19,7 +19,8 @@ const createStudent = async (req, res, next) => {
             fullName, 
             studentId,
             passwordHash: hashedPassword,
-            role: 'user'
+            role: 'user',
+            className: className.trim() 
         });
 
 
@@ -29,7 +30,8 @@ const createStudent = async (req, res, next) => {
                 id: newStudent._id,
                 fullName: newStudent.fullName,
                 studentId: newStudent.studentId,
-                role: newStudent.role
+                role: newStudent.role,
+                className: newStudent.className 
             }
         });
         
@@ -41,7 +43,7 @@ const createStudent = async (req, res, next) => {
 // Listing all students from the system
 const getAllStudents = async (req, res, next) => {
     try {
-        const students = await User.find({role:"user"}).select('fullName studentId -_id').sort({ createdAt:-1});
+        const students = await User.find({role:"user"}).select('fullName studentId className -_id').sort({ createdAt:-1});
         return res.status(200).json({
             success: 'true',
             message: "Students list retrieved successfully",
@@ -59,7 +61,7 @@ const getAllStudents = async (req, res, next) => {
 const getStudentById = async (req, res, next) => {
     try {
         const studentId = decodeURIComponent(req.params.studentId);
-        const student = await User.findOne({ studentId, role: "user" }) .select('fullName studentId role createdAt');
+        const student = await User.findOne({ studentId, role: "user" }) .select('fullName studentId role className createdAt');
 
         if(!student) {
             return res.status(404).json({message: "Studnet NOT FOUND"});

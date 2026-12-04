@@ -7,11 +7,7 @@ import adminRouters from './route/adminRoute.js';
 import scheduleRouters from './route/scheduleRoute.js';
 import { seedAdmin } from './utils/seedAdmin.js';
 
-
 const app = express();
-
-connectDB();
-await seedAdmin();
 
 app.use(express.json());
 
@@ -21,6 +17,20 @@ app.use('/api/auth', authRouters);
 app.use('/api/admin', adminRouters);
 app.use('/api/schedules', scheduleRouters);
 
-app.listen(process.env.PORT, () => {
-    console.log(`Server is running on port ${process.env.PORT}`);
-});
+const startServer = async () => {
+    try {
+        await connectDB();
+
+        await seedAdmin();
+
+        app.listen(PORT, () => {
+            console.log(`Server is running on port ${PORT}`);
+        });
+
+    } catch (error) {
+        console.error("Application startup failed:", error);
+        process.exit(1);
+    }
+};
+
+startServer();

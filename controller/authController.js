@@ -35,7 +35,8 @@ const loginUser = async (req, res, next) => {
                 id: user._id,
                 fullName: user.fullName,
                 studentId: user.studentId,
-                role: user.role
+                role: user.role,
+                className: user.className 
             }
         });
 

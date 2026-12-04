@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { request } from 'express';
 
 const protect = async (req, res, next) => {
     let token;
@@ -34,4 +35,17 @@ const adminOnly = (req, res, next) => {
     }
 }
 
-export {protect, adminOnly};
+const ownerOrAdmin = (req, res, next) => {
+    const requestedStudentId = req.params.studentId;
+
+    if (req.user.role === 'admin' || req.user.role === 'user' && req.user.studentId === requestedStudentId) {
+        return next();
+    }
+
+    return res.status(403).json({
+        success: false,
+        message: "Access denied: You can only access your own attendance records."
+    });
+};
+
+export {protect, adminOnly, ownerOrAdmin};
