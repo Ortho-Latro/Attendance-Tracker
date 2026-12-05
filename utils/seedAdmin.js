@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt';
 
 const seedAdmin = async () => {
     try {
-        const adminId = process.env.ADMIN_ID;
+        const adminId = process.env.ADMIN_ID.trim();
 
         const exisitngAdmin = await User.findOne({
             $or: [
@@ -18,7 +18,10 @@ const seedAdmin = async () => {
             return;
         }
 
-        const hashedPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
+        const hashedPassword = await bcrypt.hash(
+            process.env.ADMIN_PASSWORD, 
+            10
+        );
 
         await User.create({
             fullName: process.env.ADMIN_FULL_NAME,
@@ -28,8 +31,13 @@ const seedAdmin = async () => {
         })
 
         console.log("Admin account seeded successfully");
+
     } catch (error) {
-        console.error("Error seeding admin: ",  error.message);
+        console.error(
+            "Error seeding admin: ",  
+            error.message
+        );
+        throw error; 
     }
 };
 

@@ -110,6 +110,13 @@ const checkInStudent = async (req, res) => {
         });
 
     } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "Check-in failed: Student has already checked in today."
+            });
+        }
+        
         return res.status(500).json({
             success: false,
             message: error.message || "Failed to process check-in."

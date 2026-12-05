@@ -6,9 +6,10 @@ import authRouters from './route/authRoute.js';
 import adminRouters from './route/adminRoute.js';
 import scheduleRouters from './route/scheduleRoute.js';
 import { seedAdmin } from './utils/seedAdmin.js';
+import errorMiddleware from './middleware/errorHandler.js';
 
 const app = express();
-
+const PORT = process.env.PORT;
 app.use(express.json());
 
 // Mount the attendance routes
@@ -17,8 +18,35 @@ app.use('/api/auth', authRouters);
 app.use('/api/admin', adminRouters);
 app.use('/api/schedules', scheduleRouters);
 
+// Centralized error handling middleware 
+app.use(errorMiddleware); 
+
+//Validate required environment variables
+const validateEnvironment = () => {
+    const requiredVariables = [
+        'MONGODB_URI',
+        'SECRET_KEY',
+        'ADMIN_ID',
+        'ADMIN_FULL_NAME',
+        'ADMIN_PASSWORD'
+    ];
+
+    const missingVariables = requiredVariables.filter(
+        (variable) => !process.env[variable]?.trim()
+    );
+
+    if (missingVariables.length > 0) {
+        throw new Error(
+            `Missing required environment varibales: ${missingVariables.join(', ')}`
+        );
+    }
+};
+
 const startServer = async () => {
     try {
+
+        validateEnvironment();
+
         await connectDB();
 
         await seedAdmin();

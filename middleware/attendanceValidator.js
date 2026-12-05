@@ -2,11 +2,10 @@ import { body, param } from 'express-validator';
 
 const createAttendanceRules = [
     body('studentId') 
+        .trim()
         .notEmpty().withMessage('Student ID is requied')
-        .matches(/^መርሐ\/\d{4}\/\d{2}$/).withMessage('Invalid student ID format'),
-    body('status')
-        .notEmpty().withMessage('Attendance status is requied')
-        .isIn(['present', 'absent', 'late', 'excused']).withMessage('Status must be either present, absent, late, excused')
+        .matches(/^መርሐ\/\d{4}\/\d{2}$/).withMessage('Invalid student ID format')
+        .withMessage('Invalid student ID format')
 ];
 
 const updateAttendanceRules = [

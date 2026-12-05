@@ -1,44 +1,75 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-import { request } from 'express';
 
 const protect = async (req, res, next) => {
-    let token;
+    const authHeader = req.headers.authorization;
 
-    const authHeader = req.headers.authorization || req.headers.Authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer')) {
-        return res.status(401).json({message: "Please provide Authorization key and value in Header"});
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({
+            success: false,
+            message: "Please provide a valid Authorization header."
+        });
     }
 
-    token = authHeader.split(' ')[1]; 
-    if(!token) {
-        return res.status(401).json({message: "Unauthorized, no token provided"});
+    const token = authHeader.split(' ')[1];
+
+    if (!token) {
+        return res.status(401).json({
+            success: false,
+            message: "Unauthorized: No token provided."
+        });
     }
 
+    let decoded;
+
+    // Verify the JWT separately from the database lookup.
     try {
-        const decoded = jwt.verify(token, process.env.SECRET_KEY);
-        req.user = await User.findById(decoded.id).select('-passwordHash');
-        if (!req.user) {
-            return res.status(401).json({message: "User no longer exist"});
-        }
-        return next();
-    } catch(error) {
-        return res.status(401).json({ message: "Unauthorized, token failed or expired"})
+        decoded = jwt.verify(token, process.env.SECRET_KEY);
+    } catch (error) {
+        return res.status(401).json({
+            success: false,
+            message: "Unauthorized: Token is invalid or expired."
+        });
     }
-}
+
+    // Database errors must reach the central error middleware.
+    try {
+        req.user = await User.findById(decoded.id).select('-passwordHash');
+
+        if (!req.user) {
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized: User no longer exists."
+            });
+        }
+
+        return next();
+    } catch (error) {
+        return next(error);
+    }
+};
 
 const adminOnly = (req, res, next) => {
     if (req.user && req.user.role === 'admin') {
         return next();
-    } else {
-        return res.status(403).json({message:"Access denied:  Admin privileges required"});
     }
-}
+
+    return res.status(403).json({
+        success: false,
+        message: "Access denied: Admin privileges required."
+    });
+};
 
 const ownerOrAdmin = (req, res, next) => {
     const requestedStudentId = req.params.studentId;
 
-    if (req.user.role === 'admin' || req.user.role === 'user' && req.user.studentId === requestedStudentId) {
+    if (
+        req.user &&
+        (
+            req.user.role === 'admin' ||
+            (req.user.role === 'user' && req.user.studentId === requestedStudentId)
+        )
+    ) {
         return next();
     }
 
@@ -48,4 +79,4 @@ const ownerOrAdmin = (req, res, next) => {
     });
 };
 
-export {protect, adminOnly, ownerOrAdmin};
+export { protect, adminOnly, ownerOrAdmin };
