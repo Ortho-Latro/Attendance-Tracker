@@ -70,6 +70,7 @@ const addTemporarySchedule = async (req, res, next) => {
             endTime
         }
 
+        filterExpiredOverrides(schedule);
         schedule. temporaryOverrides.push(overrideData);
         await schedule.save();
         return res.status(200).json({
@@ -86,12 +87,8 @@ const getAllSchedules = async (req, res, next) => {
     try {
         const scheduleRecords = await Schedule.find({});
 
-        for(let schedule of scheduleRecords) {
-            const hasExpired = filterExpiredOverrides(schedule);
-
-            if (hasExpired) {
-                await schedule.save();
-            }
+        for(const schedule of scheduleRecords) {
+            filterExpiredOverrides(schedule);
         }
 
         return res.status(200).json({
@@ -118,6 +115,8 @@ const getScheduleByClass = async (req, res, next) => {
                 message: "Schedule not found for this specific class."
             });
         }
+
+        filterExpiredOverrides(scheduleClass);
 
         return res.status(200).json({
             sucess: true,

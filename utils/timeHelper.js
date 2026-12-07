@@ -73,6 +73,7 @@ const getEthiopianDateParts = (date = new Date()) => {
     const parts = new Intl.DateTimeFormat('en-US', {
         timeZone: ETHIOPIA_TIMEZONE,
         hour: '2-digit',
+        minute: '2-digit',
         hourCycle: 'h23',
         weekday: 'long'
     }).formatToParts(date);
