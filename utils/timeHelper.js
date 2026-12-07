@@ -70,7 +70,7 @@ const getEthiopianDateKey = (date = new Date()) => {
 };
 
 const getEthiopianDateParts = (date = new Date()) => {
-    const parts = new Int.DateTimeFormat('en-US', {
+    const parts = new Intl.DateTimeFormat('en-US', {
         timeZone: ETHIOPIA_TIMEZONE,
         hour: '2-digit',
         hourCycle: 'h23',

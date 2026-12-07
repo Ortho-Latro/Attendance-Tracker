@@ -27,7 +27,7 @@ const userSchema = new mongoose.Schema({
 
     className: {
         type: String,
-        required: () => {
+        required: function () {
             return this.role === 'user';
         },
         trim: true

@@ -1,7 +1,7 @@
 import Schedule from "../models/Schedule.js";
 import { filterExpiredOverrides } from "../utils/scheduleHelper.js";
 
-const createOrUpdateSchedule = async (req, res) => {
+const createOrUpdateSchedule = async (req, res, next) => {
     try {
         const {className, regularSchedule } = req.body;
         if (!className || !regularSchedule || !Array.isArray(regularSchedule) || regularSchedule.length === 0) {
@@ -29,14 +29,11 @@ const createOrUpdateSchedule = async (req, res) => {
             data: updatedSchdule
         });
     } catch(error) {
-        return res.status(500).json({
-            success: false,
-            message: error.message || "Failed to configure regular schedule."
-        });
+        next(error);
     }
 }
 
-const addTemporarySchedule = async (req, res) => {
+const addTemporarySchedule = async (req, res, next) => {
     try {
         const {className, title, startDate, endDate, days, startTime, lateThreshold, endTime} = req.body;
         if (!className || !startDate || !endDate || !days || !startTime || !lateThreshold || !endTime ) {
@@ -81,14 +78,11 @@ const addTemporarySchedule = async (req, res) => {
             data: schedule
         });
     } catch(error) {
-        return res.status(500).json({
-            success: false,
-            message: error.message || "Failed to add temporary schedule."
-        });
+        next(error);
     }
 }
 
-const getAllSchedules = async (req, res) => {
+const getAllSchedules = async (req, res, next) => {
     try {
         const scheduleRecords = await Schedule.find({});
 
@@ -106,14 +100,11 @@ const getAllSchedules = async (req, res) => {
         });
 
     } catch(error) {
-        return res.status(500).json({
-            success: false,
-            message: error.message || "Failed to retreive schedule records" 
-        });
+        next(error);
     }
 }
 
-const getScheduleByClass = async (req, res) => {
+const getScheduleByClass = async (req, res, next) => {
     try {
         const {className} = req.params;
 
@@ -135,14 +126,11 @@ const getScheduleByClass = async (req, res) => {
         });
 
     } catch(error) {
-        return res.status(500).json({
-            success: false,
-            message: error.message || "Failed to retreive schedule record."
-        });
+        next(error);
     }
 }
 
-const deleteSchedule = async (req, res) => {
+const deleteSchedule = async (req, res, next) => {
     try {
         const {className} = req.params;
         const deletedSchedule = await Schedule.findOneAndDelete({
@@ -162,10 +150,7 @@ const deleteSchedule = async (req, res) => {
             data: deletedSchedule.className
         });
     } catch(error) {
-        return res.status(500).json({
-            success: false,
-            message: error.message || "Failed to delete schedule."
-        });
+        next(error);
     }
 }
 

@@ -4,7 +4,7 @@ import Schedule from '../models/Schedule.js';
 import { evaluateAttendanceWindow, timeToMinutes, getCurrentTimeInMinutes, getEthiopianDateKey } from '../utils/timeHelper.js';
 
 // CheckIn students
-const checkInStudent = async (req, res) => {
+const checkInStudent = async (req, res, next) => {
     try {
         const { studentId } = req.body;
         if (!studentId ) {
@@ -117,10 +117,7 @@ const checkInStudent = async (req, res) => {
             });
         }
         
-        return res.status(500).json({
-            success: false,
-            message: error.message || "Failed to process check-in."
-        });
+        next(error);
     }
 };
 
@@ -229,12 +226,30 @@ const deleteAttendance = async(req, res, next) => {
         const studentId = decodeURIComponent(req.params.studentId);
         const dateStr = req.query.date || req.body.date;
 
-        if (!dateStr){
-            return res.status(400).json({ message: "Date is required to identify the specific Attendance Record"});
+        if (!dateStr || typeof dateStr !== 'string'){
+            return res.status(400).json({ 
+                message: "A valid date is required."
+            });
         }
 
-        const targetDate = new Date(dateStr);
-        targetDate.setUTCHours(0, 0, 0, 0);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Date must use YYYY-MM-DD format.'
+            });
+        }
+
+        const targetDate = new Date(`${dateStr}T00:00:00.000Z`);
+
+        if (
+            Number.isNaN(targetDate.getTime()) ||
+            targetDate.toISOString().slice(0, 10) !== dateStr 
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid calendar date.'
+            });
+        }
 
         const deleteRecord = await Attendance.findOneAndDelete({
             studentId,

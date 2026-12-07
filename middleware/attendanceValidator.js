@@ -17,7 +17,13 @@ const updateAttendanceRules = [
         .notEmpty()
         .withMessage('Attendance status is required')
         .isIn(['present', 'absent', 'late', 'excused'])
-        .withMessage('Status must be present, absent, late, or excused')
+        .withMessage('Status must be present, absent, late, or excused'),
+
+    body('date')
+        .notEmpty()
+        .withMessage('Date is required')
+        .isISO8601()
+        .withMessage('Invalid date format'),
 ];
 
 export { createAttendanceRules, updateAttendanceRules };

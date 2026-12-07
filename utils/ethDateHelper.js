@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import studentCounter from "../models/studentCounter.js";
 
 const getEthiopianYearTwoDigits = (date = new Date()) => {
     const parts = new Intl.DateTimeFormat(`en-US`, {
@@ -25,24 +26,36 @@ const getEthiopianYearTwoDigits = (date = new Date()) => {
 const getStudentId = async () => {
     try {
         const ethYear = getEthiopianYearTwoDigits();
-        const lastStudent = await User.findOne({
+        const existingStudents = await User.find({
             role: 'user',
-            studentId: new RegExp(`/${ethYear}$`),
-        }).sort({createdAt: -1});
+            studentId: new RegExp(`^መርሐ/\\d{4}/${ethYear}$`)
+        }).select('studentId');
 
-        let nextNumber = 1;
+        const highestNumber = existingStudents.reduce(
+            (highest, student) => {
+                const number = Number(student.studentId.split('/')[1]);
+                return Math.max(highest, number);
+            },
+            0
+        );
 
-        if(lastStudent && lastStudent.studentId) {
-            const parts = lastStudent.studentId.split('/');
-            if (parts.length === 3) {
-                const lastNumber = parseInt(parts[1], 10);
-                if (!isNaN(lastNumber)){
-                    nextNumber = lastNumber + 1;
-                }
-            }
+        try {
+            await studentCounter.updateOne(
+                { _id: ethYear },
+                { $setOnInsert: { sequence: highestNumber }},
+                { upsert: true } 
+            );
+        } catch (error) {
+            if (error.code !== 11000) throw error;
         }
 
-        const formattedNumber = String(nextNumber).padStart(4, '0');
+        const counter = await studentCounter.findOneAndUpdate(
+            { _id: ethYear },
+            { $inc: { sequence: 1} },
+            { new: true }
+        );
+
+        const formattedNumber = String(counter.sequence).padStart(4, '0');
         return `መርሐ/${formattedNumber}/${ethYear}`;
         
     } catch(error) {

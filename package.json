@@ -12,8 +12,6 @@
   "license": "ISC",
   "type": "module",
   "devDependencies": {
-    "express": "^5.2.1",
-    "mongoose": "^9.9.4",
     "nodemon": "^3.1.14"
   },
   "dependencies": {
@@ -21,6 +19,8 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express-validator": "^7.3.2",
-    "jsonwebtoken": "^9.0.3"
+    "jsonwebtoken": "^9.0.3",
+    "express": "^5.2.1",
+    "mongoose": "^9.9.4"
   }
 }

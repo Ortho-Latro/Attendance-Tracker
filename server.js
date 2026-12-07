@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import cors from 'cors';
 import connectDB from './config/db.js';
 import attendanceRouters from './route/attendanceRoute.js';
 import authRouters from './route/authRoute.js';
@@ -10,6 +11,30 @@ import errorMiddleware from './middleware/errorHandler.js';
 
 const app = express();
 const PORT = process.env.PORT;
+
+const allowedOrigins = (
+    process.env.FRONTEND_URL || ''
+)
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin: (origin, callback) => {
+        if (!origin) {
+            return callback(null, true);
+        }
+
+        if (allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        return callback(new Error('Origin not allowed by CORS'));
+    },
+    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 app.use(express.json());
 
 // Mount the attendance routes
