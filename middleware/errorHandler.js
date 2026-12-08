@@ -13,12 +13,12 @@ const errorMiddleware = (err, req, res, next) => {
     //Mongoose validation error
     if (err.name === 'ValidationError') {
         statusCode = 400;
-        message = 'Invalide data provided.';
+        message = 'Invalid data provided.';
     }
 
     //Mongoose invalid objectId
     if (err.name === 'CastError') {
-        statusCode = 409;
+        statusCode = 400;
         message = 'Invalid resource Identifier.';
     }
 

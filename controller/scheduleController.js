@@ -1,14 +1,51 @@
 import Schedule from "../models/Schedule.js";
 import { filterExpiredOverrides } from "../utils/scheduleHelper.js";
+import {  timeToMinutes } from "../utils/timeHelper.js";
 
+const TIME_24H_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const validateWindow = ({ days, startTime, lateThreshold, endTime }) => {
+    if (!Array.isArray(days) || days.length === 0) {
+        return "Please select at least one day.";
+    }
+
+    if (
+        !TIME_24H_REGEX.test(startTime) ||
+        !TIME_24H_REGEX.test(lateThreshold) ||
+        !TIME_24H_REGEX.test(endTime)
+    ) {
+        return "Times must use 24-hour HH:MM format (e.g. 08:30).";
+    }
+
+    const start = timeToMinutes(startTime);
+    const late = timeToMinutes(lateThreshold);
+    const end = timeToMinutes(endTime);
+
+    if (!(start <= late && late <= end && start < end)) {
+        return "Time order must satisfy startTime <= lateThreshold <= endTime (and startTime < endTime).";
+    }
+
+    return null;
+}
 const createOrUpdateSchedule = async (req, res, next) => {
     try {
         const {className, regularSchedule } = req.body;
-        if (!className || !regularSchedule || !Array.isArray(regularSchedule) || regularSchedule.length === 0) {
-            return res.status(400).json({ 
+
+        if (typeof className !== 'string' || !className.trim() || !Array.isArray(regularSchedule) || regularSchedule.length === 0) {
+            return res.status(400).json({
                 success: false,
                 message: "Please provide a class name and a regular schedule"
             });
+        }
+
+        for (const window of regularSchedule) {
+            const windowError = validateWindow(window);
+            if (windowError) {
+                return res.status(400).json({
+                    success: false,
+                    message: windowError
+                });
+            }
         }
     
         const updatedSchdule = await Schedule.findOneAndUpdate(
@@ -36,7 +73,8 @@ const createOrUpdateSchedule = async (req, res, next) => {
 const addTemporarySchedule = async (req, res, next) => {
     try {
         const {className, title, startDate, endDate, days, startTime, lateThreshold, endTime} = req.body;
-        if (!className || !startDate || !endDate || !days || !startTime || !lateThreshold || !endTime ) {
+
+        if (typeof className !== 'string' || !className.trim() || !startDate || !endDate || !days || !startTime || !lateThreshold || !endTime ) {
             return res.status(400).json({
                 success: false,
                 message: 'Please fill all the required fields for the temporary schedule form'
@@ -45,10 +83,25 @@ const addTemporarySchedule = async (req, res, next) => {
 
         const start = new Date(startDate);
         const end = new Date(endDate);
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide valid start and end dates."
+            });
+        }
+
         if (start > end) {
             return res.status(400).json({
                 success: false,
                 message: "End date can not be earlier than start date."
+            });
+        }
+
+        const windowError = validateWindow({ days, startTime, lateThreshold, endTime });
+        if (windowError) {
+            return res.status(400).json({
+                success: false,
+                message: windowError
             });
         }
 
@@ -71,6 +124,7 @@ const addTemporarySchedule = async (req, res, next) => {
         }
 
         filterExpiredOverrides(schedule);
+
         schedule. temporaryOverrides.push(overrideData);
         await schedule.save();
         return res.status(200).json({
@@ -110,7 +164,7 @@ const getScheduleByClass = async (req, res, next) => {
         });
 
         if(!scheduleClass) {
-            return res.status(400).json({
+            return res.status(404).json({
                 success: false,
                 message: "Schedule not found for this specific class."
             });
@@ -119,7 +173,7 @@ const getScheduleByClass = async (req, res, next) => {
         filterExpiredOverrides(scheduleClass);
 
         return res.status(200).json({
-            sucess: true,
+            success: true,
             message: `Schedule for class: ${className}.`,
             data: scheduleClass
         });
@@ -137,7 +191,7 @@ const deleteSchedule = async (req, res, next) => {
         });
 
         if(!deletedSchedule) {
-            return res.status(400).json({
+            return res.status(404).json({
                 success: false,
                 message: "Schedule not found or already deleted."
             });

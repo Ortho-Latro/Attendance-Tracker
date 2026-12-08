@@ -7,7 +7,7 @@ const createStudent = async (req, res, next) => {
     try {
         const { fullName, password, className } = req.body;
         if(!fullName || !password || !className) {
-            return res.status(400).json({ messsage: "Please provide full name, temporary password and class name of the student"});
+            return res.status(400).json({ message: "Please provide full name, temporary password and class name of the student"});
         }
 
         const studentId = await getStudentId();
@@ -45,7 +45,7 @@ const getAllStudents = async (req, res, next) => {
     try {
         const students = await User.find({role:"user"}).select('fullName studentId className -_id').sort({ createdAt:-1});
         return res.status(200).json({
-            success: 'true',
+            success: true,
             message: "Students list retrieved successfully",
             count: students.length,
             list: students 
