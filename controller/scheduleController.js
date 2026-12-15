@@ -1,5 +1,4 @@
 import Schedule from "../models/Schedule.js";
-import { filterExpiredOverrides } from "../utils/scheduleHelper.js";
 
 const createOrUpdateSchedule = async (req, res, next) => {
     try {
@@ -85,14 +84,6 @@ const addTemporarySchedule = async (req, res, next) => {
 const getAllSchedules = async (req, res, next) => {
     try {
         const scheduleRecords = await Schedule.find({});
-
-        for(let schedule of scheduleRecords) {
-            const hasExpired = filterExpiredOverrides(schedule);
-
-            if (hasExpired) {
-                await schedule.save();
-            }
-        }
 
         return res.status(200).json({
             success: true,

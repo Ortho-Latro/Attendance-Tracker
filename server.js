@@ -8,12 +8,13 @@ import adminRouters from './route/adminRoute.js';
 import scheduleRouters from './route/scheduleRoute.js';
 import { seedAdmin } from './utils/seedAdmin.js';
 import errorMiddleware from './middleware/errorHandler.js';
+import { startScheduleCleanup } from './utils/scheduleCleanup.js';
 
 const app = express();
 const PORT = process.env.PORT;
 
 const allowedOrigins = (
-    process.env.FRONTEND_URL || ''
+    process.env.CLIENT_ORIGIN || ''
 )
     .split(',')
     .map(origin => origin.trim())
@@ -75,6 +76,8 @@ const startServer = async () => {
         await connectDB();
 
         await seedAdmin();
+
+        startScheduleCleanup();
 
         app.listen(PORT, () => {
             console.log(`Server is running on port ${PORT}`);
