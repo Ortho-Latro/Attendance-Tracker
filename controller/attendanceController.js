@@ -127,10 +127,6 @@ const fetchAttendance = async (req, res, next) => {
         
         const attendanceRecords = await Attendance.find().sort({date: -1});
 
-        if (attendanceRecords.length === 0) {
-            return res.status(404).json({ message: "No attendance records found" });
-        }
-
         return res.status(200).json({
             success: true,
             count: attendanceRecords.length,
@@ -146,11 +142,7 @@ const fetchAttendance = async (req, res, next) => {
 const getStudentAttendance = async (req, res, next) =>{
     try {
         const studentId = decodeURIComponent(req.params.studentId);
-        const attendanceRecords = await Attendance.find({studentId});
-
-        if(attendanceRecords.length === 0) {
-            return res.status(404).json({message:"No attendance records found for this student"});
-        }
+        const attendanceRecords = await Attendance.find({studentId}).sort({ date:-1 });
 
         return res.status(200).json({
             success: true,
@@ -166,7 +158,7 @@ const getStudentAttendance = async (req, res, next) =>{
 const updateAttendance = async (req, res, next) => {
     try {
         const studentId = req.params.studentId;
-        const { date, status } = req.body;
+        const { date, status, className } = req.body;
 
         if (!date || !status) {
             return res.status(400).json({
@@ -191,14 +183,19 @@ const updateAttendance = async (req, res, next) => {
         const endOfDay = new Date(startOfDay);
         endOfDay.setUTCDate(endOfDay.getUTCDate() + 1);
 
+        const filter = {
+            studentId,
+            date: {
+                $gte: startOfDay,
+                $lt: endOfDay 
+            }
+        };
+        if (typeof className === 'string' && className.trim()) {
+            filter.className = className.trim();
+        }
+
         const updateRecord = await Attendance.findOneAndUpdate(
-            {
-                studentId,
-                date: {
-                    $gte: startOfDay,
-                    $lt: endOfDay
-                }
-            },
+            filter,
             { status },
             { new: true, runValidators: true }
         );
@@ -225,6 +222,7 @@ const deleteAttendance = async(req, res, next) => {
     try {
         const studentId = decodeURIComponent(req.params.studentId);
         const dateStr = req.query.date || req.body.date;
+        const className = req.query.className || req.body?.className;
 
         if (!dateStr || typeof dateStr !== 'string'){
             return res.status(400).json({ 
@@ -250,11 +248,15 @@ const deleteAttendance = async(req, res, next) => {
                 message: 'Invalid calendar date.'
             });
         }
-
-        const deleteRecord = await Attendance.findOneAndDelete({
+        const filter = {
             studentId,
             date: targetDate
-        });
+        };
+        if (typeof className === 'string' && className.trim()) {
+            filter.className = className.trim();
+        }
+
+        const deleteRecord = await Attendance.findOneAndDelete({filter});
 
         if (!deleteRecord) {
             return res.status(404).json({message: "Attendance record not found for this student"})
