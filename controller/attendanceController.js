@@ -256,7 +256,7 @@ const deleteAttendance = async(req, res, next) => {
             filter.className = className.trim();
         }
 
-        const deleteRecord = await Attendance.findOneAndDelete({filter});
+        const deleteRecord = await Attendance.findOneAndDelete(filter);
 
         if (!deleteRecord) {
             return res.status(404).json({message: "Attendance record not found for this student"})

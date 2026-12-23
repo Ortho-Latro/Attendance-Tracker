@@ -25,7 +25,7 @@ const loginUser = async (req, res, next) => {
         const token = jwt.sign(
             payload,
             process.env.SECRET_KEY,
-            {expiresIn: '1d' }
+            {expiresIn: '8h' }
         )
 
         return res.status(200).json({
